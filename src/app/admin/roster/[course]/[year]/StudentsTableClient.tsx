@@ -31,12 +31,10 @@ const YEAR_LABELS: Record<string, string> = {
 }
 
 export default function StudentsTableClient({ students: initialStudents }: { students: StudentRow[] }) {
-  // Keep a mutable local copy so tag/note updates reflect immediately in the table
   const [rows, setRows] = useState<StudentRow[]>(initialStudents)
   const [selected, setSelected] = useState<StudentRow | null>(null)
 
   function handleUpdate(updated: StudentRow) {
-    // Update both the table row and the open modal
     setRows((prev) => prev.map((s) => s.id === updated.id ? updated : s))
     setSelected(updated)
   }
@@ -52,50 +50,52 @@ export default function StudentsTableClient({ students: initialStudents }: { stu
   return (
     <>
       <div className="rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] overflow-hidden shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-[var(--surface-alt)] border-b border-[var(--brand-100)]">
-            <tr className="text-xs uppercase text-[var(--text-muted)] font-semibold tracking-wider">
-              <th className="px-4 py-3 w-10">#</th>
-              <th className="px-4 py-3">Student ID</th>
-              <th className="px-4 py-3">Full Name</th>
-              <th className="px-4 py-3">Course</th>
-              <th className="px-4 py-3">Year</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--brand-50)]">
-            {rows.map((s, idx) => (
-              <tr
-                key={s.id}
-                className="hover:bg-[var(--brand-50)] transition-colors cursor-pointer"
-                onClick={() => setSelected(s)}
-              >
-                <td className="px-4 py-3 text-xs text-[var(--text-muted)]">{idx + 1}</td>
-                <td className="px-4 py-3 font-mono text-xs text-[var(--text-muted)]">{s.id}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <p className="font-medium text-[var(--brand-500)] hover:underline">
-                      {s.fullName}
-                    </p>
-                    {s.isOfficer && (
-                      <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 whitespace-nowrap">
-                        LICOES Officer
-                      </span>
-                    )}
-                    {s.notes && (
-                      <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 max-w-[200px]" title={s.notes}>
-                        <span className="truncate">{s.notes}</span>
-                      </span>
-                    )}
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-xs text-[var(--text-muted)]">{s.course}</td>
-                <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
-                  {YEAR_LABELS[s.yearLevel] ?? `Year ${s.yearLevel}`}
-                </td>
+        <div className="overflow-y-auto" style={{ maxHeight: 'calc(100vh - 260px)' }}>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[var(--surface-alt)] border-b border-[var(--brand-100)] sticky top-0 z-10">
+              <tr className="text-xs uppercase text-[var(--text-muted)] font-semibold tracking-wider">
+                <th className="px-4 py-3 w-10">#</th>
+                <th className="px-4 py-3">Student ID</th>
+                <th className="px-4 py-3">Full Name</th>
+                <th className="px-4 py-3">Course</th>
+                <th className="px-4 py-3">Year</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[var(--brand-50)]">
+              {rows.map((s, idx) => (
+                <tr
+                  key={s.id}
+                  className="hover:bg-[var(--brand-50)] transition-colors cursor-pointer"
+                  onClick={() => setSelected(s)}
+                >
+                  <td className="px-4 py-3 text-xs text-[var(--text-muted)]">{idx + 1}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-[var(--text-muted)]">{s.id}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="font-medium text-[var(--brand-500)] hover:underline">
+                        {s.fullName}
+                      </p>
+                      {s.isOfficer && (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 whitespace-nowrap">
+                          LICOES Officer
+                        </span>
+                      )}
+                      {s.notes && (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 max-w-[200px]" title={s.notes}>
+                          <span className="truncate">{s.notes}</span>
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs text-[var(--text-muted)]">{s.course}</td>
+                  <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
+                    {YEAR_LABELS[s.yearLevel] ?? `Year ${s.yearLevel}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {selected && (

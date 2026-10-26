@@ -240,7 +240,7 @@ export default function StudentDetailModal({
             {notes && (
               <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-500 mb-1">Note</p>
-                <p className="text-xs text-orange-800 leading-relaxed">{notes}</p>
+                <p className="text-xs text-orange-800 leading-relaxed whitespace-pre-wrap">{notes}</p>
               </div>
             )}
 
@@ -444,18 +444,23 @@ export default function StudentDetailModal({
                 <label className="text-xs font-semibold text-[var(--text-muted)]">
                   Note <span className="font-normal opacity-60">(e.g. "Intrams Player - Basketball")</span>
                 </label>
-                <input
-                  type="text"
+                <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Add a note…"
-                  maxLength={80}
-                  className="w-full px-3 py-2 text-sm border border-[var(--brand-100)] rounded-lg bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)]"
+                  onKeyDown={(e) => {
+                    // Shift+Enter adds a newline; plain Enter submits (do nothing special)
+                    if (e.key === 'Enter' && !e.shiftKey) e.preventDefault()
+                  }}
+                  placeholder="Add a note… (Shift+Enter for new line)"
+                  rows={3}
+                  maxLength={200}
+                  className="w-full px-3 py-2 text-sm border border-[var(--brand-100)] rounded-lg bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)] resize-none"
                 />
+                <p className="text-[10px] text-[var(--text-muted)] text-right">{notes.length}/200</p>
                 {notes && (
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] text-[var(--text-muted)]">Preview:</span>
-                    <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300">
+                  <div className="flex items-start gap-2 mt-1">
+                    <span className="text-[10px] text-[var(--text-muted)] shrink-0 mt-0.5">Preview:</span>
+                    <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 whitespace-pre-wrap break-words max-w-[220px]">
                       {notes}
                     </span>
                   </div>
