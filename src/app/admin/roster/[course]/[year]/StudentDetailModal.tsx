@@ -187,11 +187,6 @@ export default function StudentDetailModal({
                       LICOES Officer
                     </span>
                   )}
-                  {notes && (
-                    <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 whitespace-nowrap">
-                      {notes}
-                    </span>
-                  )}
                 </div>
                 <p className="text-xs text-white/70 mt-0.5">{student.id}</p>
               </div>
@@ -240,6 +235,14 @@ export default function StudentDetailModal({
               <InfoItem label="Course" value={student.course} />
               <InfoItem label="Year Level" value={YEAR_LABELS[student.yearLevel] ?? `Year ${student.yearLevel}`} />
             </div>
+
+            {/* Notes */}
+            {notes && (
+              <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2.5">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-orange-500 mb-1">Note</p>
+                <p className="text-xs text-orange-800 leading-relaxed">{notes}</p>
+              </div>
+            )}
 
             {/* Membership Fee */}
             <div>

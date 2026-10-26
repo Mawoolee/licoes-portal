@@ -72,18 +72,18 @@ export default function StudentsTableClient({ students: initialStudents }: { stu
                 <td className="px-4 py-3 text-xs text-[var(--text-muted)]">{idx + 1}</td>
                 <td className="px-4 py-3 font-mono text-xs text-[var(--text-muted)]">{s.id}</td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium text-[var(--brand-500)] hover:underline">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <p className="font-medium text-[var(--brand-500)] hover:underline">
                       {s.fullName}
-                    </span>
+                    </p>
                     {s.isOfficer && (
-                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 whitespace-nowrap">
+                      <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 whitespace-nowrap">
                         LICOES Officer
                       </span>
                     )}
                     {s.notes && (
-                      <span className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 whitespace-nowrap">
-                        {s.notes}
+                      <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 max-w-[200px]" title={s.notes}>
+                        <span className="truncate">{s.notes}</span>
                       </span>
                     )}
                   </div>
