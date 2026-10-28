@@ -89,6 +89,7 @@ export default async function CourseYearStudentsPage({
       section: s.section,
       isOfficer: s.isOfficer,
       notes: s.notes ?? '',
+      sportTags: (s as any).sportTags ?? [],
       hasPaidMembership: (profile?.paymentClaims?.length ?? 0) > 0,
       attendance:
         profile?.attendanceRecords.map((r) => ({

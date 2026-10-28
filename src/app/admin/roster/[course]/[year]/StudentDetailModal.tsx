@@ -20,6 +20,7 @@ type StudentDetail = {
   section: string
   isOfficer: boolean
   notes: string
+  sportTags: string[]
   hasPaidMembership: boolean
   attendance: AttendanceEntry[]
 }
@@ -47,8 +48,10 @@ export default function StudentDetailModal({
   const [showTags, setShowTags] = useState(false)
   const [isOfficer, setIsOfficer] = useState(student.isOfficer)
   const [notes, setNotes] = useState(student.notes)
+  const [sportTags, setSportTags] = useState<string[]>(student.sportTags ?? [])
+  const [newTag, setNewTag] = useState('')
   const [tagsSaved, setTagsSaved] = useState(false)
-  const snapshot = useRef({ isOfficer: student.isOfficer, notes: student.notes })
+  const snapshot = useRef({ isOfficer: student.isOfficer, notes: student.notes, sportTags: student.sportTags ?? [] })
   const initialisedForId = useRef(student.id)
 
   // Edit Student popup
@@ -60,15 +63,19 @@ export default function StudentDetailModal({
   const [editSaved, setEditSaved] = useState(false)
   const [editError, setEditError] = useState('')
 
+  // Attendance popup
+  const [attendanceModal, setAttendanceModal] = useState<'present' | 'absent' | null>(null)
+
   const [isPending, startTransition] = useTransition()
 
   // Reset when a different student opens
   useEffect(() => {
     if (initialisedForId.current === student.id) return
     initialisedForId.current = student.id
-    snapshot.current = { isOfficer: student.isOfficer, notes: student.notes }
+    snapshot.current = { isOfficer: student.isOfficer, notes: student.notes, sportTags: student.sportTags ?? [] }
     setIsOfficer(student.isOfficer)
     setNotes(student.notes)
+    setSportTags(student.sportTags ?? [])
     setTagsSaved(false)
     setShowTags(false)
     setShowEdit(false)
@@ -100,20 +107,22 @@ export default function StudentDetailModal({
 
   // Tags dirty check
   function openTags() {
-    snapshot.current = { isOfficer, notes }
+    snapshot.current = { isOfficer, notes, sportTags }
     setTagsSaved(false)
     setShowTags(true)
     setShowMenu(false)
   }
-  const isTagsDirty = isOfficer !== snapshot.current.isOfficer || notes !== snapshot.current.notes
+  const isTagsDirty = isOfficer !== snapshot.current.isOfficer
+    || notes !== snapshot.current.notes
+    || JSON.stringify(sportTags) !== JSON.stringify(snapshot.current.sportTags)
 
   function handleTagsSave() {
     startTransition(async () => {
-      const result = await updateStudentTagsAction(student.id, { isOfficer, notes })
+      const result = await updateStudentTagsAction(student.id, { isOfficer, notes, sportTags })
       if (result.success) {
-        snapshot.current = { isOfficer, notes }
+        snapshot.current = { isOfficer, notes, sportTags }
         setTagsSaved(true)
-        onUpdate({ ...student, isOfficer, notes })
+        onUpdate({ ...student, isOfficer, notes, sportTags })
         setTimeout(() => setTagsSaved(false), 2500)
       }
     })
@@ -187,6 +196,11 @@ export default function StudentDetailModal({
                       LICOES Officer
                     </span>
                   )}
+                  {sportTags.map((tag, i) => (
+                    <span key={i} className="inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-300 whitespace-nowrap">
+                      {tag}
+                    </span>
+                  ))}
                 </div>
                 <p className="text-xs text-white/70 mt-0.5">{student.id}</p>
               </div>
@@ -262,46 +276,27 @@ export default function StudentDetailModal({
 
             {/* Event Attendance */}
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-2">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[var(--text-muted)] mb-3">
                 Event Attendance ({student.attendance.length})
               </p>
               {student.attendance.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)] italic">No events attended yet.</p>
               ) : (
-                <div className="space-y-2">
-                  {student.attendance.map((a) => (
-                    <div
-                      key={a.eventId}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs ${
-                        a.status === 'PRESENT' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {a.status === 'PRESENT'
-                          ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
-                          : <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />}
-                        <span className={`font-medium ${a.status === 'PRESENT' ? 'text-green-700' : 'text-red-700'}`}>
-                          {a.eventName}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className={`text-[10px] ${a.status === 'PRESENT' ? 'text-green-500' : 'text-red-400'}`}>
-                          {a.eventDate}
-                        </span>
-                        {a.status === 'PRESENT' && a.isLate ? (
-                          <span className="font-bold text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
-                            LATE
-                          </span>
-                        ) : (
-                          <span className={`font-bold text-[10px] px-1.5 py-0.5 rounded-full ${
-                            a.status === 'PRESENT' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
-                          }`}>
-                            {a.status}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setAttendanceModal('present')}
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-green-200 bg-green-50 hover:bg-green-100 hover:border-green-300 hover:shadow-sm transition-all"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+                    <p className="text-xs font-bold text-green-700">Events Attended</p>
+                  </button>
+                  <button
+                    onClick={() => setAttendanceModal('absent')}
+                    className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-300 hover:shadow-sm transition-all"
+                  >
+                    <XCircle className="w-4 h-4 text-red-500 shrink-0" />
+                    <p className="text-xs font-bold text-red-600">Missed Events</p>
+                  </button>
                 </div>
               )}
             </div>
@@ -442,6 +437,64 @@ export default function StudentDetailModal({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--text-muted)]">
+                  Sport Tags <span className="font-normal opacity-60">(e.g. "Basketball Women - Champion")</span>
+                </label>
+                {/* Existing tags */}
+                {sportTags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {sportTags.map((tag, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-orange-50 text-orange-600 border border-orange-200"
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => setSportTags((prev) => prev.filter((_, idx) => idx !== i))}
+                          className="ml-0.5 hover:text-red-500 transition-colors"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {/* Add new tag */}
+                <div className="flex gap-2">
+                  <input
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const t = newTag.trim()
+                        if (t && !sportTags.includes(t)) {
+                          setSportTags((prev) => [...prev, t])
+                          setNewTag('')
+                        }
+                      }
+                    }}
+                    placeholder="Type tag and press Enter"
+                    className="flex-1 px-3 py-2 text-sm border border-[var(--brand-100)] rounded-lg bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const t = newTag.trim()
+                      if (t && !sportTags.includes(t)) {
+                        setSportTags((prev) => [...prev, t])
+                        setNewTag('')
+                      }
+                    }}
+                    className="px-3 py-2 text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition-colors"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[var(--text-muted)]">
                   Note <span className="font-normal opacity-60">(e.g. "Intrams Player - Basketball")</span>
                 </label>
                 <textarea
@@ -489,6 +542,76 @@ export default function StudentDetailModal({
                       : <><Save className="w-3.5 h-3.5" /> Save</>}
                   </button>
                 </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Attendance popup */}
+      {attendanceModal && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => setAttendanceModal(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className={`px-5 py-4 flex items-center justify-between ${
+              attendanceModal === 'present' ? 'bg-green-500' : 'bg-[var(--brand-500)]'
+            }`}>
+              <div>
+                <h3 className="font-bold text-white">
+                  {attendanceModal === 'present' ? 'Events Attended' : 'Missed Events'}
+                </h3>
+                <p className="text-xs text-white/70 mt-0.5">{student.fullName}</p>
+              </div>
+              <button
+                onClick={() => setAttendanceModal(null)}
+                className="text-white/70 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* List */}
+            <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
+              {student.attendance.filter((a) =>
+                attendanceModal === 'present' ? a.status === 'PRESENT' : a.status === 'ABSENT'
+              ).length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)] italic text-center py-4">
+                  {attendanceModal === 'present' ? 'No events attended yet.' : 'No missed events.'}
+                </p>
+              ) : (
+                student.attendance
+                  .filter((a) => attendanceModal === 'present' ? a.status === 'PRESENT' : a.status === 'ABSENT')
+                  .map((a) => (
+                    <div
+                      key={a.eventId}
+                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs ${
+                        a.status === 'PRESENT' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {a.status === 'PRESENT'
+                          ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                          : <XCircle className="w-3.5 h-3.5 text-red-400 shrink-0" />}
+                        <span className={`font-medium ${a.status === 'PRESENT' ? 'text-green-700' : 'text-red-700'}`}>
+                          {a.eventName}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] text-[var(--text-muted)]">{a.eventDate}</span>
+                        {a.status === 'PRESENT' && a.isLate && (
+                          <span className="font-bold text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">
+                            LATE
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))
               )}
             </div>
           </div>

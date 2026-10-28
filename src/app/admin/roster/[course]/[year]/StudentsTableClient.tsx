@@ -19,6 +19,7 @@ type StudentRow = {
   section: string
   isOfficer: boolean
   notes: string
+  sportTags: string[]
   hasPaidMembership: boolean
   attendance: AttendanceEntry[]
 }
@@ -80,6 +81,11 @@ export default function StudentsTableClient({ students: initialStudents }: { stu
                           LICOES Officer
                         </span>
                       )}
+                      {(s.sportTags ?? []).map((tag, i) => (
+                        <span key={i} className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 max-w-[180px]" title={tag}>
+                          <span className="truncate">{tag}</span>
+                        </span>
+                      ))}
                       {s.notes && (
                         <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200 max-w-[200px]" title={s.notes}>
                           <span className="truncate">{s.notes}</span>

@@ -238,12 +238,16 @@ export async function addStudentAction(input: {
 
 export async function updateStudentTagsAction(
   studentId: string,
-  data: { isOfficer: boolean; notes: string }
+  data: { isOfficer: boolean; notes: string; sportTags: string[] }
 ) {
   try {
     await db.student.update({
       where: { id: studentId },
-      data: { isOfficer: data.isOfficer, notes: data.notes.trim() || null },
+      data: {
+        isOfficer: data.isOfficer,
+        notes: data.notes.trim() || null,
+        sportTags: data.sportTags.map((t) => t.trim()).filter(Boolean),
+      },
     })
     return { success: true }
   } catch (err) {
@@ -299,6 +303,7 @@ export async function getStudentDetailAction(studentId: string) {
     section: student.section,
     isOfficer: student.isOfficer,
     notes: student.notes ?? '',
+    sportTags: (student as any).sportTags ?? [],
     hasPaidMembership: (profile?.paymentClaims?.length ?? 0) > 0,
     attendance: profile?.attendanceRecords.map((r) => ({
       eventId: r.eventId,
