@@ -495,7 +495,7 @@ export default function StudentDetailModal({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--text-muted)]">
-                  Note <span className="font-normal opacity-60">(e.g. "Intrams Player - Basketball")</span>
+                  Note <span className="font-normal opacity-60"></span>
                 </label>
                 <textarea
                   value={notes}
