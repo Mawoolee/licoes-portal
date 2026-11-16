@@ -1,6 +1,6 @@
-import Link from 'next/link'
+﻿import Link from 'next/link'
 import { db } from '@/lib/db'
-import { CreditCard, CalendarRange } from 'lucide-react'
+import { CreditCard, CalendarRange, FileSpreadsheet } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +21,7 @@ export default async function MembershipFeeHubPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-5xl">
         {/* Payment Claims */}
         <Link
           href="/admin/membership-fee/claims"
@@ -46,7 +46,7 @@ export default async function MembershipFeeHubPage() {
           </p>
         </Link>
 
-        {/* Collection Period */}
+        {/* Collection Periods */}
         <Link
           href="/admin/membership-fee/collection-periods"
           className="group rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] p-6 flex flex-col gap-4 hover:shadow-md hover:border-[var(--brand-200)] transition-all"
@@ -67,6 +67,25 @@ export default async function MembershipFeeHubPage() {
           </div>
           <p className="text-xs text-blue-500 font-medium group-hover:underline mt-auto">
             Manage periods →
+          </p>
+        </Link>
+
+        {/* Import from Spreadsheet */}
+        <Link
+          href="/admin/membership-fee/import"
+          className="group rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] p-6 flex flex-col gap-4 hover:shadow-md hover:border-[var(--brand-200)] transition-all"
+        >
+          <div className="inline-flex p-3 rounded-xl bg-emerald-50 w-fit">
+            <FileSpreadsheet className="w-6 h-6 text-emerald-500" />
+          </div>
+          <div>
+            <p className="font-bold text-[var(--text-primary)]">Import from Spreadsheet</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              Bulk-import payments from a Google Form export or Excel file while the online submission is not yet live.
+            </p>
+          </div>
+          <p className="text-xs text-emerald-500 font-medium group-hover:underline mt-auto">
+            Import records →
           </p>
         </Link>
       </div>

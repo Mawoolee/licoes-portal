@@ -311,7 +311,7 @@ export default function StudentDetailModal({
           onClick={() => setShowEdit(false)}
         >
           <div
-            className="w-full max-w-sm bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--brand-100)]">
@@ -407,7 +407,7 @@ export default function StudentDetailModal({
           onClick={() => setShowTags(false)}
         >
           <div
-            className="w-full max-w-sm bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--brand-100)]">
@@ -555,7 +555,7 @@ export default function StudentDetailModal({
           onClick={() => setAttendanceModal(null)}
         >
           <div
-            className="w-full max-w-sm bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-[var(--surface)] rounded-2xl border border-[var(--brand-100)] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
@@ -577,7 +577,7 @@ export default function StudentDetailModal({
             </div>
 
             {/* List */}
-            <div className="p-4 space-y-2 max-h-80 overflow-y-auto">
+            <div className="p-5 space-y-3 max-h-96 overflow-y-auto">
               {student.attendance.filter((a) =>
                 attendanceModal === 'present' ? a.status === 'PRESENT' : a.status === 'ABSENT'
               ).length === 0 ? (
@@ -590,7 +590,7 @@ export default function StudentDetailModal({
                   .map((a) => (
                     <div
                       key={a.eventId}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-xs ${
+                      className={`flex items-center justify-between px-3 py-3 rounded-lg border text-xs ${
                         a.status === 'PRESENT' ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'
                       }`}
                     >
