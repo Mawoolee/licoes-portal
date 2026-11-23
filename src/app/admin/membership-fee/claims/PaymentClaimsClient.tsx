@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import {
-  Check, X, Clock, Loader2, Eye, ExternalLink,
+  Search, Check, X, Clock, Loader2, Eye, ExternalLink,
   CheckCircle2, AlertCircle, Receipt, ArrowUpDown,
   User, Calendar, CreditCard, Hash, FileText,
 } from 'lucide-react'
@@ -80,6 +80,7 @@ export default function PaymentClaimsClient({ initialClaims }: { initialClaims: 
   const [verificationNote, setVerificationNote] = useState('')
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [rejectionReason, setRejectionReason] = useState('')
+  const [search, setSearch] = useState('')
 
   function showToast(type: 'success' | 'error', text: string) {
     setToast({ type, text })
@@ -126,7 +127,14 @@ export default function PaymentClaimsClient({ initialClaims }: { initialClaims: 
     })
   }
 
-  const filtered = filter === 'ALL' ? claims : claims.filter((c) => c.status === filter)
+  const q = search.toLowerCase().trim()
+  const statusFiltered = filter === 'ALL' ? claims : claims.filter((c) => c.status === filter)
+  const filtered = q ? statusFiltered.filter((c) =>
+    c.submittedFullName.toLowerCase().includes(q) ||
+    c.submittedStudentNo.includes(q) ||
+    c.dwclEmail.toLowerCase().includes(q) ||
+    c.paymentReference.toLowerCase().includes(q)
+  ) : statusFiltered
   const counts = {
     PENDING: claims.filter((c) => c.status === 'PENDING').length,
     APPROVED: claims.filter((c) => c.status === 'APPROVED').length,
@@ -166,6 +174,14 @@ export default function PaymentClaimsClient({ initialClaims }: { initialClaims: 
             {s !== 'ALL' && <span className="ml-1.5 font-bold">{counts[s]}</span>}
           </button>
         ))}
+        <div className="relative ml-auto">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, ID, email..." 
+            className="pl-8 pr-3 py-1.5 text-xs border border-[var(--brand-100)] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)] w-56" />
+        </div>
         <span className="text-xs text-[var(--text-muted)] ml-auto">{filtered.length} record{filtered.length !== 1 ? 's' : ''}</span>
       </div>
 

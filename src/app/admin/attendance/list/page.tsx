@@ -1,9 +1,12 @@
 'use client'
 
-import { useState, useEffect, useTransition } from 'react'
+import { useState, useEffect, useTransition, useRef } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, CalendarDays, MapPin, Clock, Trash2 } from 'lucide-react'
+import { ArrowLeft, CalendarDays, MapPin, Clock, Trash2, Download, Loader2, ChevronDown } from 'lucide-react'
 import { getAllEventsAction, deleteEventAction } from '@/app/actions/attendance-actions'
+import * as XLSX from 'xlsx'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 type EventItem = {
   id: string
@@ -26,7 +29,7 @@ const STATUS_STYLES: Record<EventStatus, string> = {
 }
 
 const STATUS_LABELS: Record<EventStatus, string> = {
-  live:     '● Live',
+  live:     '\u25cf Live',
   upcoming: 'Upcoming',
   ended:    'Ended',
   closed:   'Closed',
@@ -38,6 +41,110 @@ function getEventStatus(event: EventItem): EventStatus {
   if (event.timeOutEnd && new Date(event.timeOutEnd) < now) return 'ended'
   if (event.timeInStart && new Date(event.timeInStart) <= now) return 'live'
   return 'upcoming'
+}
+
+function autoFitCols(ws: XLSX.WorkSheet, rows: Record<string, unknown>[]) {
+  if (!rows.length) return
+  ws['!cols'] = Object.keys(rows[0]).map((k) => ({
+    wch: Math.max(k.length, ...rows.map((r) => String(r[k] ?? '').length)) + 2,
+  }))
+}
+
+function ExportDropdown({ eventId, eventName }: { eventId: string; eventName: string }) {
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState<string | null>(null)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function close(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    if (open) document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+
+  const formats = [
+    { label: 'Microsoft Excel (.xlsx)', ext: 'xlsx', bookType: 'xlsx' as XLSX.BookType },
+    { label: 'OpenDocument (.ods)',      ext: 'ods',  bookType: 'ods'  as XLSX.BookType },
+    { label: 'CSV (.csv)',              ext: 'csv',  bookType: 'csv'  as XLSX.BookType },
+    { label: 'PDF (.pdf)',              ext: 'pdf',  bookType: null },
+  ]
+
+  async function handleExport(e: React.MouseEvent, bookType: XLSX.BookType | null, ext: string) {
+    e.stopPropagation()
+    setOpen(false)
+    setLoading(ext)
+    try {
+      const res = await fetch(`/api/admin/attendance/${eventId}`)
+      const data = await res.json() as { event: { name: string; location: string }; rows: Record<string, unknown>[] }
+      if (!data.rows?.length) { alert('No attendance records to export.'); return }
+
+      // PDF export
+      if (ext === 'pdf') {
+        const doc = new jsPDF({ orientation: 'landscape' })
+        doc.setFontSize(13)
+        doc.text(eventName, 14, 14)
+        doc.setFontSize(9)
+        doc.text(data.event.location, 14, 20)
+        const headers = Object.keys(data.rows[0])
+        autoTable(doc, {
+          startY: 24,
+          head: [headers],
+          body: data.rows.map((r) => headers.map((h) => String(r[h] ?? ''))),
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [203, 24, 29] },
+          alternateRowStyles: { fillColor: [255, 247, 243] },
+        })
+        const safe = eventName.replace(/[^a-zA-Z0-9 ]/g, '').trim()
+        doc.save(`${safe} - Attendance.pdf`)
+        return
+      }
+
+      const ws = XLSX.utils.json_to_sheet(data.rows)
+      if (data.rows.length) {
+        ws['!cols'] = Object.keys(data.rows[0]).map((k) => ({
+          wch: Math.max(k.length, ...data.rows.map((r) => String(r[k] ?? '').length)) + 2,
+        }))
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Attendance')
+      const safe = eventName.replace(/[^a-zA-Z0-9 ]/g, '').trim()
+      if (bookType) XLSX.writeFile(wb, `${safe} - Attendance.${ext}`, { bookType })
+    } finally { setLoading(null) }
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v) }}
+        disabled={loading !== null}
+        title="Export"
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 border border-emerald-200 bg-white hover:bg-emerald-50 rounded-lg disabled:opacity-50 transition-colors"
+      >
+        {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+        Export
+        <ChevronDown className="w-3 h-3" />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-9 z-30 w-56 bg-white rounded-xl border border-[var(--brand-100)] shadow-xl py-1 overflow-hidden">
+          <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            Download as
+          </div>
+          {formats.map(({ label, ext, bookType }) => (
+            <button
+              key={ext}
+              onClick={(e) => handleExport(e, bookType, ext)}
+              className="w-full text-left px-4 py-2.5 text-sm text-[var(--text-primary)] hover:bg-[var(--brand-50)] transition-colors flex items-center justify-between"
+            >
+              <span>{label}</span>
+              {loading === ext && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand-500)]" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function EventRow({
@@ -73,17 +180,18 @@ function EventRow({
         </div>
       </Link>
 
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="text-right">
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="text-right mr-1">
           <p className="text-sm font-bold text-[var(--text-primary)]">{event._count.attendanceRecords.toLocaleString()}</p>
           <p className="text-[10px] text-[var(--text-muted)]">records</p>
         </div>
         <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${STATUS_STYLES[status]}`}>
           {STATUS_LABELS[status]}
         </span>
-        <Link href={`/admin/attendance/${event.id}`} className="text-[var(--text-muted)] hover:text-[var(--brand-500)] transition-colors text-sm">
+        <Link href={`/admin/attendance/${event.id}`} className="text-[var(--text-muted)] hover:text-[var(--brand-500)] transition-colors text-sm px-1">
           →
         </Link>
+        <ExportDropdown eventId={event.id} eventName={event.name} />
         <button
           onClick={onDelete}
           disabled={isPending}
