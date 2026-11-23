@@ -7,6 +7,7 @@ import { getAllEventsAction, deleteEventAction } from '@/app/actions/attendance-
 import * as XLSX from 'xlsx'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { Document, Packer, Paragraph, Table, TableRow, TableCell, TextRun, WidthType, AlignmentType, HeadingLevel, BorderStyle } from 'docx'
 
 type EventItem = {
   id: string
@@ -65,8 +66,7 @@ function ExportDropdown({ eventId, eventName }: { eventId: string; eventName: st
 
   const formats = [
     { label: 'Microsoft Excel (.xlsx)', ext: 'xlsx', bookType: 'xlsx' as XLSX.BookType },
-    { label: 'OpenDocument (.ods)',      ext: 'ods',  bookType: 'ods'  as XLSX.BookType },
-    { label: 'CSV (.csv)',              ext: 'csv',  bookType: 'csv'  as XLSX.BookType },
+    { label: 'Word Document (.docx)',   ext: 'docx', bookType: null },
     { label: 'PDF (.pdf)',              ext: 'pdf',  bookType: null },
   ]
 
@@ -78,6 +78,46 @@ function ExportDropdown({ eventId, eventName }: { eventId: string; eventName: st
       const res = await fetch(`/api/admin/attendance/${eventId}`)
       const data = await res.json() as { event: { name: string; location: string }; rows: Record<string, unknown>[] }
       if (!data.rows?.length) { alert('No attendance records to export.'); return }
+
+      // Word document export
+      if (ext === 'docx') {
+        const headers = Object.keys(data.rows[0])
+        const headerRow = new TableRow({
+          children: headers.map((h) => new TableCell({
+            children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 18 })], alignment: AlignmentType.CENTER })],
+            shading: { fill: 'CB181D' },
+            width: { size: Math.round(100 / headers.length), type: WidthType.PERCENTAGE },
+          })),
+        })
+        const dataRows = data.rows.map((r, i) => new TableRow({
+          children: headers.map((h) => new TableCell({
+            children: [new Paragraph({ children: [new TextRun({ text: String(r[h] ?? ''), size: 18 })] })],
+            shading: { fill: i % 2 === 0 ? 'FFFFFF' : 'FFF7F3' },
+            width: { size: Math.round(100 / headers.length), type: WidthType.PERCENTAGE },
+          })),
+        }))
+        const doc = new Document({
+          sections: [{
+            children: [
+              new Paragraph({ text: eventName, heading: HeadingLevel.HEADING_1 }),
+              new Paragraph({ text: data.event.location, children: [new TextRun({ text: data.event.location, size: 20, color: '6B4A44' })] }),
+              new Paragraph({ text: '' }),
+              new Table({
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                rows: [headerRow, ...dataRows],
+              }),
+            ],
+          }],
+        })
+        const blob = new Blob([new Uint8Array(await Packer.toBuffer(doc))], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `${eventName.replace(/[^a-zA-Z0-9 ]/g, '').trim()} - Attendance.docx`
+        a.click()
+        URL.revokeObjectURL(url)
+        return
+      }
 
       // PDF export
       if (ext === 'pdf') {
