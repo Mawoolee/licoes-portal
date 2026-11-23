@@ -17,7 +17,7 @@ export async function GET(
     include: {
       attendanceRecords: {
         include: { student: true },
-        orderBy: [{ student: { program: 'asc' } }, { student: { fullName: 'asc' } }],
+        orderBy: [{ student: { program: 'asc' } }, { student: { yearLevel: 'asc' } }, { student: { fullName: 'asc' } }],
       },
     },
   })
@@ -26,10 +26,10 @@ export async function GET(
 
   const rows = event.attendanceRecords.map((r, i) => ({
     '#': i + 1,
-    'Student Number': r.student.studentNumber,
-    'Full Name': r.student.fullName,
     'Program': r.student.program,
     'Year Level': r.student.yearLevel,
+    'Student Number': r.student.studentNumber,
+    'Full Name': r.student.fullName,
     'Status': r.status,
   }))
 
