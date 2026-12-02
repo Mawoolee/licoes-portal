@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { LogIn, LogOut, Trash2 } from 'lucide-react'
+import { LogIn, LogOut, Trash2, Search, X } from 'lucide-react'
 import { invalidateAttendanceAction } from '@/app/actions/attendance-actions'
 import { useRouter } from 'next/navigation'
 
@@ -44,8 +44,17 @@ export default function AttendanceTableClient({
   yearSlug: string
 }) {
   const [rows, setRows] = useState(initialRows)
+  const [search, setSearch] = useState('')
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
+
+  const q = search.trim().toLowerCase()
+  const displayRows = q
+    ? rows.filter((r) =>
+        r.fullName.toLowerCase().includes(q) ||
+        r.studentNumber.toLowerCase().includes(q)
+      )
+    : rows
 
   function handleInvalidate(row: Row) {
     if (!row.sessionId) return
@@ -71,6 +80,26 @@ export default function AttendanceTableClient({
   }
 
   return (
+    <div className="space-y-3">
+      {/* Inline search bar */}
+      <div className="flex items-center gap-2 justify-end">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or ID..."
+            className="pl-8 pr-8 py-1.5 text-xs border border-[var(--brand-100)] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)] w-56"
+          />
+          {search && (
+            <button onClick={() => setSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+        {q && <span className="text-xs text-[var(--text-muted)]">{displayRows.length} result{displayRows.length !== 1 ? 's' : ''}</span>}
+      </div>
+
     <div className="rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] overflow-hidden shadow-sm">
       <table className="w-full text-left text-sm">
         <thead className="bg-[var(--surface-alt)] border-b border-[var(--brand-100)]">
@@ -91,7 +120,7 @@ export default function AttendanceTableClient({
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--brand-50)]">
-          {rows.map((r) => {
+          {displayRows.map((r) => {
             const isPresent = r.status === 'PRESENT'
             return (
               <tr key={r.id} className={`transition-colors ${
@@ -140,6 +169,7 @@ export default function AttendanceTableClient({
           })}
         </tbody>
       </table>
+    </div>
     </div>
   )
 }

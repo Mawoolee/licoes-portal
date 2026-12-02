@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Search } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import AttendanceTableClient from './AttendanceTableClient'
 
 export const dynamic = 'force-dynamic'
@@ -21,8 +21,6 @@ export default async function EventCourseYearPage({
   const { q } = await searchParams
   const course = decodeURIComponent(courseSlug)
   const year = decodeURIComponent(yearSlug)
-  const query = q?.trim() ?? ''
-
   const event = await db.event.findUnique({ where: { id: eventId } })
   if (!event) notFound()
 
@@ -33,12 +31,7 @@ export default async function EventCourseYearPage({
         program: course,
         yearLevel: parseInt(year),
       },
-      ...(query ? {
-        OR: [
-          { student: { fullName: { contains: query, mode: 'insensitive' } } },
-          { student: { studentNumber: { contains: query } } },
-        ],
-      } : {}),
+  
     },
     include: {
       student: true,
@@ -99,23 +92,7 @@ export default async function EventCourseYearPage({
           </div>
         </div>
 
-        {/* Search */}
-        <form method="GET" className="flex items-center gap-2 shrink-0">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <input name="q" defaultValue={query} placeholder="Search name or ID…"
-              className="pl-8 pr-3 py-1.5 text-xs border border-[var(--brand-100)] rounded-lg bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)] w-48" />
-          </div>
-          <button type="submit" className="px-3 py-1.5 text-xs bg-[var(--brand-500)] hover:bg-[var(--brand-600)] text-white rounded-lg font-medium transition-colors">
-            Search
-          </button>
-          {query && (
-            <Link href={`/admin/attendance/${eventId}/${courseSlug}/${yearSlug}`}
-              className="px-3 py-1.5 text-xs border border-[var(--brand-100)] rounded-lg hover:bg-[var(--brand-50)] font-medium text-[var(--text-muted)] transition-colors">
-              Clear
-            </Link>
-          )}
-        </form>
+
       </div>
 
       {/* Table via client component for interactivity */}

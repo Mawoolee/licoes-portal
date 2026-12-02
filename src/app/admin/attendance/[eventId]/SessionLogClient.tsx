@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, LogIn, LogOut, ChevronRight } from 'lucide-react'
+import { Search, LogIn, LogOut, ChevronRight, CheckCircle2, XCircle } from 'lucide-react'
 
 type SessionEntry = {
   sessionId: string
@@ -20,60 +20,114 @@ type CourseCard = {
   href: string
 }
 
-/**
- * Renders the "Select a program" header row (with search input), the program
- * card grid, and the session log — all in one client component so the search
- * state can sit beside the label and filter the log below.
- *
- * Receiving raw data (not JSX) avoids the React key-prop warning that occurs
- * when pre-built JSX elements are passed across the server→client boundary.
- */
+type AttendanceRecord = {
+  id: string
+  studentName: string
+  studentNumber: string
+  program: string
+  yearLevel: string
+  status: string
+}
+
 export default function SessionLogClient({
   sessions,
   courses,
   eventId,
+  allRecords,
 }: {
   sessions: SessionEntry[]
   courses: CourseCard[]
   eventId: string
+  allRecords: AttendanceRecord[]
 }) {
   const [query, setQuery] = useState('')
 
-  const filtered = query.trim()
-    ? sessions.filter((s) => {
-        const q = query.trim().toLowerCase()
-        return (
-          s.studentName.toLowerCase().includes(q) ||
-          s.studentNumber.toLowerCase().includes(q) ||
-          s.program.toLowerCase().includes(q)
-        )
-      })
+  const q = query.trim().toLowerCase()
+
+  // Filter session log
+  const filteredSessions = q
+    ? sessions.filter((s) =>
+        s.studentName.toLowerCase().includes(q) ||
+        s.studentNumber.toLowerCase().includes(q) ||
+        s.program.toLowerCase().includes(q)
+      )
     : sessions
+
+  // Search across ALL attendance records (not just scanned ones)
+  const searchResults = q
+    ? allRecords.filter((r) =>
+        r.studentName.toLowerCase().includes(q) ||
+        r.studentNumber.toLowerCase().includes(q) ||
+        r.program.toLowerCase().includes(q)
+      )
+    : []
 
   return (
     <div className="space-y-6">
-      {/* ── Course cards section ── */}
+      {/* ?? Course cards section ?? */}
       <div>
-        {/* Header row: label left, search right — search aligns with card grid edge */}
         <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
           <p className="text-sm font-semibold text-[var(--text-muted)]">
-            Select a program to view attendance
+            {q ? `Search results for "${query.trim()}"` : 'Select a program to view attendance'}
           </p>
-          {/* Global search — filters the session log */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, ID, or program…"
+              placeholder="Search name, ID, or program?"
               className="pl-9 pr-3 py-2 text-sm border border-[var(--brand-100)] rounded-lg bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[var(--brand-300)] w-72"
             />
           </div>
         </div>
 
-        {/* Program cards */}
-        {courses.length === 0 ? (
+        {/* Show search results table when query is active, otherwise show program cards */}
+        {q ? (
+          <div className="rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] overflow-hidden shadow-sm">
+            {searchResults.length === 0 ? (
+              <div className="p-10 text-center text-sm text-[var(--text-muted)]">
+                No students found for &ldquo;{query.trim()}&rdquo;
+              </div>
+            ) : (
+              <table className="w-full text-left text-sm">
+                <thead className="bg-[var(--surface-alt)] border-b border-[var(--brand-100)]">
+                  <tr className="text-xs uppercase text-[var(--text-muted)] font-semibold tracking-wider">
+                    <th className="px-4 py-3">#</th>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-4 py-3">Program / Year</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--brand-50)]">
+                  {searchResults.map((r, i) => (
+                    <tr key={r.id} className="hover:bg-[var(--brand-50)] transition-colors">
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">{i + 1}</td>
+                      <td className="px-4 py-2.5">
+                        <p className="font-medium text-[var(--text-primary)]">{r.studentName}</p>
+                        <p className="text-xs text-[var(--text-muted)] font-mono">{r.studentNumber}</p>
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">
+                        {r.program} ? Yr {r.yearLevel}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {r.status === 'PRESENT' ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                            <CheckCircle2 className="w-3 h-3" /> Present
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
+                            <XCircle className="w-3 h-3" /> Absent
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        ) : courses.length === 0 ? (
           <div className="rounded-xl border border-[var(--brand-100)] bg-[var(--surface)] p-12 text-center text-sm text-[var(--text-muted)]">
             No attendance records yet for this event.
           </div>
@@ -101,17 +155,15 @@ export default function SessionLogClient({
         )}
       </div>
 
-      {/* ── Session Log ── */}
-      {sessions.length > 0 && (
+      {/* ?? Session Log ? only shown when no search query ?? */}
+      {!q && sessions.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-[var(--text-muted)] uppercase tracking-widest">
               Session Log
             </p>
             <span className="text-xs text-[var(--text-muted)]">
-              {query.trim()
-                ? `${filtered.length} of ${sessions.length} scan${sessions.length !== 1 ? 's' : ''}`
-                : `${sessions.length} scan${sessions.length !== 1 ? 's' : ''} — most recent first`}
+              {sessions.length} scan{sessions.length !== 1 ? 's' : ''} ? most recent first
             </span>
           </div>
 
@@ -137,39 +189,31 @@ export default function SessionLogClient({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--brand-50)]">
-                  {filtered.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">
-                        No results for &ldquo;{query}&rdquo;
+                  {filteredSessions.map((entry, idx) => (
+                    <tr key={entry.sessionId} className="hover:bg-[var(--brand-50)/40] transition-colors">
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">{idx + 1}</td>
+                      <td className="px-4 py-2.5">
+                        <p className="font-medium text-[var(--text-primary)] text-sm">{entry.studentName}</p>
+                        <p className="text-xs text-[var(--text-muted)] font-mono">{entry.studentNumber}</p>
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">
+                        {entry.program} ? Yr {entry.yearLevel}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs font-mono text-green-700">{entry.timeIn}</td>
+                      <td className="px-4 py-2.5 text-xs font-mono text-blue-700">{entry.timeOut}</td>
+                      <td className="px-4 py-2.5">
+                        {entry.isLateTimeIn ? (
+                          <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                            Late
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
+                            On Time
+                          </span>
+                        )}
                       </td>
                     </tr>
-                  ) : (
-                    filtered.map((entry, idx) => (
-                      <tr key={entry.sessionId} className="hover:bg-[var(--brand-50)/40] transition-colors">
-                        <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">{idx + 1}</td>
-                        <td className="px-4 py-2.5">
-                          <p className="font-medium text-[var(--text-primary)] text-sm">{entry.studentName}</p>
-                          <p className="text-xs text-[var(--text-muted)] font-mono">{entry.studentNumber}</p>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">
-                          {entry.program} · Yr {entry.yearLevel}
-                        </td>
-                        <td className="px-4 py-2.5 text-xs font-mono text-green-700">{entry.timeIn}</td>
-                        <td className="px-4 py-2.5 text-xs font-mono text-blue-700">{entry.timeOut}</td>
-                        <td className="px-4 py-2.5">
-                          {entry.isLateTimeIn ? (
-                            <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                              Late
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200">
-                              On Time
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                  ))}
                 </tbody>
               </table>
             </div>

@@ -73,6 +73,16 @@ export default async function EventAttendancePage({
     href: `/admin/attendance/${eventId}/${encodeURIComponent(course)}`,
   }))
 
+  // All records for search
+  const allRecords = event.attendanceRecords.map((r) => ({
+    id: r.id,
+    studentName: r.student.fullName,
+    studentNumber: r.student.studentNumber,
+    program: r.student.program,
+    yearLevel: String(r.student.yearLevel),
+    status: r.status,
+  }))
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
@@ -115,7 +125,7 @@ export default async function EventAttendancePage({
       </div>
 
       {/* Course cards + search + session log */}
-      <SessionLogClient sessions={sessionLog} courses={courseCards} eventId={eventId} />
+      <SessionLogClient sessions={sessionLog} courses={courseCards} eventId={eventId} allRecords={allRecords} />
     </div>
   )
 }
